@@ -157,17 +157,18 @@ dialog {
 }
 .hero p {
   margin: 8px 0 24px;
-  color: #56516e;
+  color: #e4e0ff;
 }
 .hero {
   background:
     url(/boxes.svg) right 3% center / 29% auto no-repeat,
-    linear-gradient(115deg, #f5f3ff, #e6deff);
+    linear-gradient(115deg, #251c56, #5036a9);
+  color: white;
   border-color: #dcd4ff;
   padding: 27px 30px;
 }
 .hero h2 svg {
-  color: var(--purple);
+  color: #c9bcff;
   width: 26px;
   height: 26px;
 }
@@ -274,7 +275,23 @@ form .field > svg {
   margin-top: 8px;
   font-weight: 650;
 }
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 12px;
+  background: #f3f0ff;
+  border-radius: 8px;
+  color: #483582;
+  font-size: 13px;
+}
+.columns b {
+  padding: 12px 8px;
+}
+.columns b + b {
+  border-left: 1px solid #d5ccff;
+}
 #template {
+  width: 100%;
   color: var(--purple);
 }
 #file {
@@ -287,7 +304,7 @@ form .field > svg {
     grid-template-columns: minmax(0, 1fr) 305px;
   }
   .workspace .hero {
-    background: #f0ecff;
+    background: linear-gradient(115deg, #251c56, #5036a9);
     padding: 22px;
   }
   .hero form {
@@ -492,7 +509,6 @@ video {
   }
   .hero {
     padding: 18px 14px;
-    background: #efebff;
   }
   form {
     width: 100%;

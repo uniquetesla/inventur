@@ -22,12 +22,16 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   for p in (a,m):
    p.set_default_timeout(4000)
    p.on('pageerror',lambda e: print(e))
-   p.goto('http://localhost:3100')
+   response=p.goto('http://localhost:3100/?test=1')
+   assert response.headers['cache-control']=='no-store'
+   assert p.locator('script[src^="/app.js?v="], link[href^="/style.css?v="]').count()==2
    p.wait_for_selector('#live.ok')
    print(p.evaluate('[document.activeElement.id,document.body.scrollWidth]'))
    print(p.evaluate("typeof ZXingBrowser.BrowserMultiFormatReader"));p.screenshot(path=work+'/'+str(p.viewport_size['width'])+'.png')
   a.click('#upload')
+  assert a.locator('.columns b').all_text_contents()==['Artikelnummer','Artikelname']
   with a.expect_download() as dl:a.click('#template')
+  assert dl.value.suggested_filename=='Inventur-Artikelvorlage.xlsx'
   dl.value.save_as(work+'/template.xlsx')
   w=openpyxl.load_workbook(work+'/template.xlsx')
   assert list(w.active.values)==[('Artikelnummer','Artikelname')]

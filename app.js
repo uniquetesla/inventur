@@ -334,7 +334,7 @@ async function download(template = false) {
   sheet.views = [{ state: "frozen", ySplit: 1 }];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
-  a.download = template ? "Vorlage.xlsx" : "Inventur.xlsx";
+  a.download = template ? "Inventur-Artikelvorlage.xlsx" : "Inventur.xlsx";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
@@ -342,8 +342,11 @@ $("download").onclick = () => download();
 $("upload").onclick = () => {
   show(
     "Excel-Import",
-    `<p>Die erste Tabelle benötigt die Spalten <b>Artikelnummer</b> und <b>Artikelname</b>. Für führende Nullen Artikelnummern als Text speichern. Eine vorhandene Menge wird übernommen.</p>
-  <button id="template">Vorlage herunterladen</button><p>Die Datei ersetzt die gesamte Liste einschließlich bisheriger Zählungen. Exportiere sie bei Bedarf vorher.</p>
+    `<p>So sieht die erste Zeile der Excel-Vorlage aus.</p>
+  <div class="columns"><b>Artikelnummer</b><b>Artikelname</b></div>
+  <button id="template"><i data-lucide="file-spreadsheet"></i>Vorlage herunterladen (.xlsx)</button>
+  <p>Artikelnummern als Text speichern, damit führende Nullen erhalten bleiben. Der Export ergänzt die Menge.</p>
+  <p><strong>Der Import ersetzt die gesamte Liste.</strong> Enthält die Datei Mengen, werden sie übernommen.</p>
   <input id="file" type="file" accept=".xlsx"><button id="apply" class="primary" disabled>Liste ersetzen</button>`,
   );
   const base = revision,
