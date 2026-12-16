@@ -2,8 +2,6 @@ const $ = (id) => document.getElementById(id);
 const scan = $("scan"),
   modal = $("modal"),
   searchBox = $("search");
-if (matchMedia("(max-width:700px)").matches)
-  scan.placeholder = "Barcode eingeben";
 let items = [],
   revision,
   filter = 0,
@@ -12,7 +10,7 @@ let items = [],
   controls,
   session = 0,
   busy = false,
-  request = 0;
+  pendingRefresh = Promise.resolve();
 const icons = () => lucide.createIcons();
 const escapeHTML = (s) =>
   String(s)
@@ -24,15 +22,14 @@ function render() {
   const n = items.length,
     left = openItems().length,
     total = n - left;
-  $("stats").innerHTML =
-    total +
-    " von " +
-    n +
-    " gezählt <b>" +
-    Math.round((total * 100) / (n || 1)) +
-    " %</b>";
-  $("bar").max = n || 1;
-  $("bar").value = total;
+  const percent = Math.round((total * 100) / (n || 1));
+  $("stats").innerHTML = `<b>${percent}%</b>`;
+  $("stats").style.setProperty("--filled", percent + "%");
+  $("summary").textContent = `${total} von ${n} gezählt`;
+  $("remaining").textContent = left
+    ? `${left} offen`
+    : "Inventur abgeschlossen";
+  $("guide").disabled = !left;
   $("filters").innerHTML = ["Alle", "Offen", "Gezählt"]
     .map(
       (name, i) =>
@@ -51,7 +48,7 @@ function render() {
   $("rows").innerHTML = visible
     .map((i) => {
       const [name, code, place] = [i.name, i.code, i.place].map(escapeHTML);
-      return `<tr tabindex="0"><td><i data-lucide="package"></i>${name}<small>${code} · ${place}</small></td><td>${code}</td><td>${place || "–"}</td><td>${i.qty ?? "–"}</td><td><span class="badge ${i.qty === null ? "" : "done"}">${i.qty === null ? "Offen" : "Gezählt"}</span></td><td><i data-lucide="chevron-right"></i></td></tr>`;
+      return `<tr tabindex="0"><td><i data-lucide="package"></i>${name}<small>${code}${place ? " · " + place : ""}</small></td><td>${code}</td><td>${place || "–"}</td><td>${i.qty ?? "–"}</td><td><span class="badge ${i.qty === null ? "" : "done"}">${i.qty === null ? "Offen" : "Gezählt"}</span></td><td><i data-lucide="chevron-right"></i></td></tr>`;
     })
     .join("");
   Array.from($("rows").children).forEach((row, i) => {
@@ -205,7 +202,7 @@ function count(item, guided = false) {
   };
 }
 function updateDetails() {
-  modal.classList.toggle("repeat", current.qty !== null);
+  modal.classList.toggle("repeat", !current.guided && current.qty !== null);
   $("details").textContent = [
     current.place,
     current.code,
@@ -216,10 +213,13 @@ function updateDetails() {
     .join(" · ");
   $("qty").placeholder = current.qty ?? "–";
 }
-async function refresh() {
-  const id = ++request;
+// A save must wait for its own snapshot even when an SSE update arrives.
+function refresh() {
+  pendingRefresh = pendingRefresh.then(loadItems, loadItems);
+  return pendingRefresh;
+}
+async function loadItems() {
   const data = await (await fetch("/items")).json();
-  if (id !== request) return;
   items = data.items;
   revision = data.revision;
   render();
@@ -227,6 +227,10 @@ async function refresh() {
     const fresh = items.find((i) => i.code === current.code);
     if (!fresh || fresh.name !== current.name || fresh.place !== current.place)
       return info("Artikelliste geändert");
+    if (current.guided && fresh.qty !== null) {
+      if (!busy) guide();
+      return;
+    }
     if (current.version !== fresh.version) {
       if (!$("qty").value) Object.assign(current, fresh);
       else current.qty = fresh.qty;
@@ -244,6 +248,12 @@ async function submit(path, payload, guided = false) {
     });
     const message = await response.json();
     await refresh();
+    if (
+      guided &&
+      response.status === 409 &&
+      items.some((i) => i.code === payload.code && i.qty !== null)
+    )
+      return guide();
     if (!response.ok) {
       if (current && response.status === 409)
         current.version = items.find((i) => i.code === current.code)?.version;
@@ -307,17 +317,13 @@ $("camera").onclick = async () => {
 async function download(template = false) {
   const book = new ExcelJS.Workbook();
   const sheet = book.addWorksheet("Inventur");
-  sheet.addRow(["Barcode", "Artikel", "Lagerplatz", "Menge", "Status"]);
-  if (!template)
-    for (const i of items)
-      sheet.addRow([
-        i.code,
-        i.name,
-        i.place,
-        i.qty,
-        i.qty === null ? "Offen" : "Gezählt",
-      ]);
-  sheet.columns.forEach((c, i) => (c.width = [24, 42, 18, 16, 16][i]));
+  const headers = ["Artikelnummer", "Artikelname"];
+  if (!template) headers.push("Menge");
+  sheet.addRow(headers);
+  if (!template) {
+    for (const i of items) sheet.addRow([i.code, i.name, i.qty]);
+  }
+  sheet.columns.forEach((c, i) => (c.width = [24, 42, 16][i]));
   sheet.getColumn(1).numFmt = "@";
   sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
   sheet.getRow(1).fill = {
@@ -336,7 +342,7 @@ $("download").onclick = () => download();
 $("upload").onclick = () => {
   show(
     "Excel-Import",
-    `<p>Die erste Tabelle benötigt die Spalten <b>Barcode</b> und <b>Artikel</b>. Lagerplatz und Menge sind optional. Barcodes als Text formatieren.</p>
+    `<p>Die erste Tabelle benötigt die Spalten <b>Artikelnummer</b> und <b>Artikelname</b>. Für führende Nullen Artikelnummern als Text speichern. Eine vorhandene Menge wird übernommen.</p>
   <button id="template">Vorlage herunterladen</button><p>Die Datei ersetzt die gesamte Liste einschließlich bisheriger Zählungen. Exportiere sie bei Bedarf vorher.</p>
   <input id="file" type="file" accept=".xlsx"><button id="apply" class="primary" disabled>Liste ersetzen</button>`,
   );
@@ -359,11 +365,13 @@ $("upload").onclick = () => {
       sheet
         .getRow(1)
         .eachCell((cell, n) => (headers[cell.text.trim().toLowerCase()] = n));
-      const code = headers.barcode || headers.ean || headers.artikelnummer;
+      const code = headers.artikelnummer || headers.barcode || headers.ean;
       const name =
-        headers.artikel || headers.artikelname || headers.bezeichnung;
+        headers.artikelname || headers.artikel || headers.bezeichnung;
       if (!code || !name)
-        throw Error("Barcode und Artikel fehlen oder sind falsch benannt.");
+        throw Error(
+          "Artikelnummer oder Artikelname fehlen oder sind falsch benannt.",
+        );
       const rows = [];
       sheet.eachRow((row, n) => {
         if (n === 1) return;

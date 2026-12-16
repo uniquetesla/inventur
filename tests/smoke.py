@@ -27,8 +27,11 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
    print(p.evaluate('[document.activeElement.id,document.body.scrollWidth]'))
    print(p.evaluate("typeof ZXingBrowser.BrowserMultiFormatReader"));p.screenshot(path=work+'/'+str(p.viewport_size['width'])+'.png')
   a.click('#upload')
-  w=openpyxl.Workbook()
-  for r in [['Barcode','Artikel','Lagerplatz','Menge'],['001','Test','Z1'],['002','Zwei','Z2']]: w.active.append(r)
+  with a.expect_download() as dl:a.click('#template')
+  dl.value.save_as(work+'/template.xlsx')
+  w=openpyxl.load_workbook(work+'/template.xlsx')
+  assert list(w.active.values)==[('Artikelnummer','Artikelname')]
+  for r in [['001','Test'],['002','Zwei'],['003','Drei'],['004','Vier']]: w.active.append(r)
   w.save(work+'/in.xlsx')
   a.set_input_files('#file',work+'/in.xlsx')
   a.click('#apply')
@@ -42,16 +45,33 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   m.click('td:text("Test")')
   m.wait_for_selector('.repeat')
   m.click('#save')
+  m.evaluate("""() => {
+    window.redSeen = false;
+    new MutationObserver(() => {
+      if(document.querySelector('#modal.repeat')) window.redSeen = true;
+    }).observe(document.querySelector('#modal'), {attributes:true});
+  }""")
   m.click('#guide')
+  m.wait_for_selector('#heading:text("Zwei")')
+  a.click('#guide')
+  a.wait_for_selector('#heading:text("Zwei")')
   m.click('#pad button:text-is("0")')
   m.click('#save')
-  m.wait_for_selector('#ok')
+  for p in (a,m):p.wait_for_selector('#heading:text("Drei")')
+  a.fill('#qty','9')
+  a.keyboard.press('Enter')
+  m.wait_for_selector('#heading:text("Vier")')
+  m.fill('#qty','12')
+  m.keyboard.press('Enter')
+  for p in (a,m):p.wait_for_selector('#ok')
+  assert not m.evaluate("window.redSeen")
+  a.click("#ok")
   a.wait_for_selector('#stats b:text("100")')
   with a.expect_download() as dl:a.click('#download')
   dl.value.save_as(work+'/out.xlsx')
   rows=list(openpyxl.load_workbook(work+'/out.xlsx').active.values)
   print(rows)
-  assert rows[1][0]=='001' and rows[1][3]==34 and rows[2][3]==0
+  assert rows==[('Artikelnummer','Artikelname','Menge'),('001','Test',34),('002','Zwei',0),('003','Drei',9),('004','Vier',12)]
   from reportlab.graphics.barcode.code128 import Code128
   c=Code128('001')
   c.validate()

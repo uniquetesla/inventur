@@ -22,35 +22,41 @@
         </button>
       </div>
     </div>
-    <section class="hero">
-      <h2><i data-lucide="scan-barcode"></i>Artikel scannen</h2>
-      <form id="scanner">
-        <label class="field"
-          ><i data-lucide="barcode"></i
-          ><input
-            id="scan"
-            autofocus
-            autocomplete="off"
-            placeholder="Barcode scannen oder eingeben"
-            aria-label="Barcode" /><button aria-label="Eingabe bestätigen">
-            <i data-lucide="corner-down-left"></i></button
-        ></label>
-        <button type="button" class="primary" id="camera">
-          <i data-lucide="camera"></i><span>Kamera</span>
+    <div class="workspace">
+      <section class="hero">
+        <h2><i data-lucide="scan-barcode"></i>Artikel scannen</h2>
+        <p>Barcode scannen oder Artikelnummer eingeben.</p>
+        <form id="scanner">
+          <label class="field"
+            ><i data-lucide="barcode"></i
+            ><input
+              id="scan"
+              autofocus
+              autocomplete="off"
+              placeholder="Artikelnummer"
+              aria-label="Barcode" /><button aria-label="Eingabe bestätigen">
+              <i data-lucide="corner-down-left"></i></button
+          ></label>
+          <button type="button" class="primary" id="camera">
+            <i data-lucide="camera"></i><span>Kamera</span>
+          </button>
+        </form>
+      </section>
+      <section class="progress">
+        <div class="overview">
+          <div id="stats"></div>
+          <div>
+            <h2 id="summary"></h2>
+            <span id="remaining"></span>
+          </div>
+        </div>
+        <button id="guide" disabled>
+          <i data-lucide="list-checks"></i>Geführte Zählung starten<i
+            data-lucide="arrow-right"
+          ></i>
         </button>
-      </form>
-      <button id="guide">
-        <i data-lucide="list-checks"></i>Geführte Zählung starten<i
-          data-lucide="arrow-right"
-        ></i>
-      </button>
-    </section>
-    <section class="progress">
-      <div class="flex">
-        <strong>Inventurfortschritt</strong><span id="stats"></span>
-      </div>
-      <progress id="bar"></progress>
-    </section>
+      </section>
+    </div>
     <section class="list">
       <div class="flex tools">
         <h2>Artikelliste</h2>
@@ -67,8 +73,8 @@
       <table>
         <thead>
           <tr>
-            <th>Artikel</th>
-            <th>Barcode</th>
+            <th>Artikelname</th>
+            <th>Artikelnummer</th>
             <th>Lagerplatz</th>
             <th>Menge</th>
             <th>Status</th>
