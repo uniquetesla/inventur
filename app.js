@@ -1,0 +1,396 @@
+const $ = (id) => document.getElementById(id);
+const scan = $("scan"),
+  modal = $("modal"),
+  searchBox = $("search");
+if (matchMedia("(max-width:700px)").matches)
+  scan.placeholder = "Barcode eingeben";
+let items = [],
+  revision,
+  filter = 0,
+  page = 0,
+  current,
+  controls,
+  session = 0,
+  busy = false,
+  request = 0;
+const icons = () => lucide.createIcons();
+const escapeHTML = (s) =>
+  String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;");
+const openItems = () => items.filter((i) => i.qty === null);
+function render() {
+  const n = items.length,
+    left = openItems().length,
+    total = n - left;
+  $("stats").innerHTML =
+    total +
+    " von " +
+    n +
+    " gezählt <b>" +
+    Math.round((total * 100) / (n || 1)) +
+    " %</b>";
+  $("bar").max = n || 1;
+  $("bar").value = total;
+  $("filters").innerHTML = ["Alle", "Offen", "Gezählt"]
+    .map(
+      (name, i) =>
+        `<button class="${filter === i ? "active" : ""}" data-index="${i}">${name}<span>${[n, left, total][i]}</span></button>`,
+    )
+    .join("");
+  const term = searchBox.value.trim().toLowerCase();
+  const matches = items.filter(
+    (i) =>
+      (!filter || (filter === 1) === (i.qty === null)) &&
+      [i.name, i.code, i.place].some((s) => s.toLowerCase().includes(term)),
+  );
+  const last = Math.max(0, Math.ceil(matches.length / 30) - 1);
+  page = Math.min(page, last);
+  const visible = matches.slice(page * 30, page * 30 + 30);
+  $("rows").innerHTML = visible
+    .map((i) => {
+      const [name, code, place] = [i.name, i.code, i.place].map(escapeHTML);
+      return `<tr tabindex="0"><td><i data-lucide="package"></i>${name}<small>${code} · ${place}</small></td><td>${code}</td><td>${place || "–"}</td><td>${i.qty ?? "–"}</td><td><span class="badge ${i.qty === null ? "" : "done"}">${i.qty === null ? "Offen" : "Gezählt"}</span></td><td><i data-lucide="chevron-right"></i></td></tr>`;
+    })
+    .join("");
+  Array.from($("rows").children).forEach((row, i) => {
+    row.onclick = () => count(visible[i]);
+    row.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        row.click();
+      }
+    };
+  });
+  $("pages").innerHTML =
+    matches.length +
+    " Artikel" +
+    (last
+      ? `<button id="prev" ${page ? "" : "disabled"}>←</button>${page + 1} / ${last + 1}<button id="next" ${page === last ? "disabled" : ""}>→</button>`
+      : "");
+  if (last) {
+    $("prev").onclick = () => {
+      page--;
+      render();
+    };
+    $("next").onclick = () => {
+      page++;
+      render();
+    };
+  }
+  icons();
+}
+$("filters").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b) {
+    filter = +b.dataset.index;
+    page = 0;
+    render();
+  }
+};
+searchBox.oninput = () => {
+  page = 0;
+  render();
+};
+function focusScan() {
+  if (!modal.open && document.activeElement !== searchBox)
+    scan.focus({ preventScroll: true });
+}
+window.onfocus = focusScan;
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("label,dialog")) focusScan();
+});
+document.addEventListener("keydown", (e) => {
+  if (modal.open) return;
+  if (e.key === "Escape") {
+    searchBox.blur();
+    focusScan();
+  }
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) focusScan();
+});
+function stop() {
+  session++;
+  controls?.stop();
+  controls = null;
+  current = null;
+}
+function show(title, html) {
+  stop();
+  modal.className = "";
+  $("heading").textContent = title;
+  $("content").innerHTML = html;
+  $("error").textContent = "";
+  if (!modal.open) modal.showModal();
+  icons();
+}
+function closeMenu() {
+  stop();
+  modal.close();
+  focusScan();
+}
+$("closeBtn").onclick = () => {
+  if (!busy) closeMenu();
+};
+modal.oncancel = (e) => {
+  e.preventDefault();
+  if (!busy) closeMenu();
+};
+function info(message) {
+  show(message, '<button class="primary" id="ok">Weiter</button>');
+  $("ok").onclick = closeMenu;
+  $("ok").focus();
+}
+function lookup(value) {
+  const found = items.find((i) => i.code === value.trim());
+  scan.value = "";
+  if (found) count(found);
+  else info("Barcode nicht gefunden");
+}
+$("scanner").onsubmit = (e) => {
+  e.preventDefault();
+  if (scan.value.trim()) lookup(scan.value);
+};
+function guide() {
+  const next = openItems()[0];
+  if (next) count(next, true);
+  else info("Alle Artikel gezählt");
+}
+$("guide").onclick = guide;
+function count(item, guided = false) {
+  show(
+    item.name,
+    `<p id="details"></p><label for="qty">Stückzahl</label>
+    <input id="qty" inputmode="none" autocomplete="off" maxlength="15">
+    <div id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map((k) => "<button>" + k + "</button>").join("")}</div>
+    <button class="primary" id="save">${guided ? "Speichern und weiter" : "Speichern"} <i data-lucide="corner-down-left"></i></button>`,
+  );
+  current = { ...item, guided };
+  updateDetails();
+  const q = $("qty");
+  q.focus();
+  q.oninput = () => (q.value = q.value.replace(/\D/g, ""));
+  $("pad").onclick = (e) => {
+    if (e.target.tagName !== "BUTTON") return;
+    const k = e.target.textContent;
+    q.value =
+      k === "C"
+        ? ""
+        : k === "⌫"
+          ? q.value.slice(0, -1)
+          : (q.value + k).slice(0, 15);
+    q.focus();
+  };
+  q.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      $("save").click();
+    }
+  };
+  $("save").onclick = async () => {
+    if (busy) return;
+    if (!q.value) {
+      if (current.qty === null) {
+        $("error").textContent = "Bitte Stückzahl eingeben.";
+        q.focus();
+        return;
+      }
+      return guided ? guide() : closeMenu();
+    }
+    await submit(
+      "/count",
+      { code: item.code, qty: Number(q.value), version: current.version },
+      guided,
+    );
+  };
+}
+function updateDetails() {
+  modal.classList.toggle("repeat", current.qty !== null);
+  $("details").textContent = [
+    current.place,
+    current.code,
+    current.guided ? "Geführt · " + openItems().length + " offen" : "",
+    current.qty === null ? "" : "Zuletzt " + current.qty + " Stück",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  $("qty").placeholder = current.qty ?? "–";
+}
+async function refresh() {
+  const id = ++request;
+  const data = await (await fetch("/items")).json();
+  if (id !== request) return;
+  items = data.items;
+  revision = data.revision;
+  render();
+  if (current) {
+    const fresh = items.find((i) => i.code === current.code);
+    if (!fresh || fresh.name !== current.name || fresh.place !== current.place)
+      return info("Artikelliste geändert");
+    if (current.version !== fresh.version) {
+      if (!$("qty").value) Object.assign(current, fresh);
+      else current.qty = fresh.qty;
+      updateDetails();
+    }
+  }
+}
+async function submit(path, payload, guided = false) {
+  busy = true;
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const message = await response.json();
+    await refresh();
+    if (!response.ok) {
+      if (current && response.status === 409)
+        current.version = items.find((i) => i.code === current.code)?.version;
+      $("error").textContent = message;
+      return;
+    }
+    guided ? guide() : closeMenu();
+  } catch {
+    $("error").textContent = "Verbindung unterbrochen. Bitte Bestand prüfen.";
+  } finally {
+    busy = false;
+  }
+}
+const events = new EventSource("/events");
+function offline() {
+  $("live").className = "";
+  $("live").textContent = "Getrennt";
+}
+events.onerror = offline;
+events.onmessage = async () => {
+  try {
+    await refresh();
+    $("live").className = "ok";
+    $("live").textContent = "Live-Sync";
+  } catch {
+    offline();
+  }
+};
+refresh().catch(offline);
+document.onvisibilitychange = () => {
+  if (!document.hidden) {
+    refresh().catch(offline);
+    focusScan();
+  }
+};
+$("camera").onclick = async () => {
+  show("Barcode scannen", '<video id="video" muted playsinline></video>');
+  const id = session;
+  try {
+    if (!navigator.mediaDevices) throw Error();
+    const reader = new ZXingBrowser.BrowserMultiFormatReader();
+    const stream = await reader.decodeFromConstraints(
+      { video: { facingMode: { ideal: "environment" } } },
+      $("video"),
+      (result, err, c) => {
+        if (id !== session) return c.stop();
+        if (result) {
+          c.stop();
+          lookup(result.getText());
+        }
+      },
+    );
+    if (id === session) controls = stream;
+    else stream.stop();
+  } catch {
+    if (id === session)
+      $("error").textContent =
+        "Kamera nicht verfügbar. Bitte HTTPS und Kamerafreigabe prüfen.";
+  }
+};
+async function download(template = false) {
+  const book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet("Inventur");
+  sheet.addRow(["Barcode", "Artikel", "Lagerplatz", "Menge", "Status"]);
+  if (!template)
+    for (const i of items)
+      sheet.addRow([
+        i.code,
+        i.name,
+        i.place,
+        i.qty,
+        i.qty === null ? "Offen" : "Gezählt",
+      ]);
+  sheet.columns.forEach((c, i) => (c.width = [24, 42, 18, 16, 16][i]));
+  sheet.getColumn(1).numFmt = "@";
+  sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+  sheet.getRow(1).fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: "FF6643E7" },
+  };
+  sheet.views = [{ state: "frozen", ySplit: 1 }];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([await book.xlsx.writeBuffer()]));
+  a.download = template ? "Vorlage.xlsx" : "Inventur.xlsx";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+}
+$("download").onclick = () => download();
+$("upload").onclick = () => {
+  show(
+    "Excel-Import",
+    `<p>Die erste Tabelle benötigt die Spalten <b>Barcode</b> und <b>Artikel</b>. Lagerplatz und Menge sind optional. Barcodes als Text formatieren.</p>
+  <button id="template">Vorlage herunterladen</button><p>Die Datei ersetzt die gesamte Liste einschließlich bisheriger Zählungen. Exportiere sie bei Bedarf vorher.</p>
+  <input id="file" type="file" accept=".xlsx"><button id="apply" class="primary" disabled>Liste ersetzen</button>`,
+  );
+  const base = revision,
+    id = session;
+  $("template").onclick = () => download(true);
+  const apply = $("apply"),
+    input = $("file");
+  input.onchange = async () => {
+    apply.disabled = true;
+    $("error").textContent = "";
+    const file = input.files[0];
+    if (!file) return;
+    input.disabled = true;
+    try {
+      const book = new ExcelJS.Workbook();
+      await book.xlsx.load(await file.arrayBuffer());
+      const sheet = book.worksheets[0],
+        headers = {};
+      sheet
+        .getRow(1)
+        .eachCell((cell, n) => (headers[cell.text.trim().toLowerCase()] = n));
+      const code = headers.barcode || headers.ean || headers.artikelnummer;
+      const name =
+        headers.artikel || headers.artikelname || headers.bezeichnung;
+      if (!code || !name)
+        throw Error("Barcode und Artikel fehlen oder sind falsch benannt.");
+      const rows = [];
+      sheet.eachRow((row, n) => {
+        if (n === 1) return;
+        const value = (c) => (c ? row.getCell(c).text.trim() : "");
+        const q = value(headers.menge);
+        if (!value(code) || !value(name) || !/^\d*$/.test(q))
+          throw Error("Ungültige Daten in Zeile " + n);
+        rows.push([
+          value(code),
+          value(name),
+          value(headers.lagerplatz),
+          q === "" ? null : Number(q),
+        ]);
+      });
+      if (!rows.length) throw Error("Keine Artikel gefunden");
+      apply.textContent = "Liste durch " + rows.length + " Artikel ersetzen";
+      apply.disabled = false;
+      apply.onclick = () => {
+        if (!busy) submit("/import", { rows, base });
+      };
+    } catch (e) {
+      if (session === id)
+        $("error").textContent = "Import fehlgeschlagen. " + e.message;
+    } finally {
+      input.disabled = false;
+    }
+  };
+};
+icons();
+focusScan();

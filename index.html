@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Lagerblick · Lagerinventur</title>
+  <link rel="stylesheet" href="/style.css" />
+  <header>
+    <div class="wrap flex">
+      <b class="brand"><i data-lucide="layers"></i>Lagerblick</b
+      ><span id="live">Verbinden …</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="flex title">
+      <h1>Lagerinventur</h1>
+      <div>
+        <button id="upload"><i data-lucide="upload"></i>Importieren</button>
+        <button class="primary" id="download">
+          <i data-lucide="download"></i>Exportieren
+        </button>
+      </div>
+    </div>
+    <section class="hero">
+      <h2><i data-lucide="scan-barcode"></i>Artikel scannen</h2>
+      <form id="scanner">
+        <label class="field"
+          ><i data-lucide="barcode"></i
+          ><input
+            id="scan"
+            autofocus
+            autocomplete="off"
+            placeholder="Barcode scannen oder eingeben"
+            aria-label="Barcode" /><button aria-label="Eingabe bestätigen">
+            <i data-lucide="corner-down-left"></i></button
+        ></label>
+        <button type="button" class="primary" id="camera">
+          <i data-lucide="camera"></i><span>Kamera</span>
+        </button>
+      </form>
+      <button id="guide">
+        <i data-lucide="list-checks"></i>Geführte Zählung starten<i
+          data-lucide="arrow-right"
+        ></i>
+      </button>
+    </section>
+    <section class="progress">
+      <div class="flex">
+        <strong>Inventurfortschritt</strong><span id="stats"></span>
+      </div>
+      <progress id="bar"></progress>
+    </section>
+    <section class="list">
+      <div class="flex tools">
+        <h2>Artikelliste</h2>
+        <label class="field"
+          ><i data-lucide="search"></i
+          ><input
+            type="search"
+            id="search"
+            placeholder="Artikel suchen …"
+            aria-label="Artikel suchen"
+        /></label>
+      </div>
+      <nav id="filters"></nav>
+      <table>
+        <thead>
+          <tr>
+            <th>Artikel</th>
+            <th>Barcode</th>
+            <th>Lagerplatz</th>
+            <th>Menge</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="pages" class="flex"></div>
+    </section>
+  </main>
+  <dialog id="modal">
+    <div class="flex">
+      <h2 id="heading"></h2>
+      <button id="closeBtn" aria-label="Schließen">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+    <div id="content"></div>
+    <p role="alert" id="error"></p>
+  </dialog>
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+  <script defer src="/excel.js"></script>
+  <script defer src="/camera.js"></script>
+</html>
