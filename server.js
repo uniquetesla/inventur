@@ -51,6 +51,40 @@ const files = {
   "/inter.woff2":
     "node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
 };
+// Single Node instance: choose and reserve synchronously before another request runs.
+const reservations = new Map();
+const leaseMs = 90000;
+function expireReservations() {
+  const now = Date.now();
+  for (const [token, lease] of reservations)
+    if (lease.until <= now) reservations.delete(token);
+}
+setInterval(expireReservations, 15000).unref();
+function reserve(code) {
+  expireReservations();
+  let item;
+  if (code === undefined) {
+    const taken = new Set(Array.from(reservations.values(), (r) => r.code));
+    const open = db
+      .prepare("SELECT * FROM items WHERE qty IS NULL ORDER BY rowid")
+      .iterate();
+    let waiting = false;
+    for (const row of open) {
+      if (!taken.has(row.code)) {
+        item = row;
+        break;
+      }
+      waiting = true;
+    }
+    if (!item) return { waiting };
+  } else {
+    item = db.prepare("SELECT * FROM items WHERE code=?").get(code);
+    if (!item || item.qty !== null) return { item };
+  }
+  const token = crypto.randomUUID();
+  reservations.set(token, { code: item.code, until: Date.now() + leaseMs });
+  return { item, token };
+}
 const clients = new Set();
 setInterval(() => {
   for (const c of clients) c.write(": alive\n\n");
@@ -129,7 +163,15 @@ require("node:http")
         body += part;
         if (body.length > 10000000) return send(413, "Liste zu groß");
       }
-      const { rows, code, qty, version, base } = JSON.parse(body);
+      const { rows, code, qty, version, base, token } = JSON.parse(body);
+      if (path === "/reserve") return send(200, reserve(code));
+      if (path === "/release") return send(200, reservations.delete(token));
+      if (path === "/renew") {
+        expireReservations();
+        const lease = reservations.get(token);
+        if (lease) lease.until = Date.now() + leaseMs;
+        return send(200, Boolean(lease));
+      }
       if (path === "/import") {
         if (base !== revision())
           return send(409, "Liste wurde geändert. Bitte Import erneut prüfen.");
@@ -152,6 +194,7 @@ require("node:http")
         if (new Set(rows.map((r) => r[0])).size !== rows.length)
           return send(400, "Doppelte Barcodes in der Datei");
         replace(rows);
+        reservations.clear();
       } else if (path === "/count" && valid(qty) && qty !== null) {
         if (
           !db
@@ -161,6 +204,8 @@ require("node:http")
             .run(qty, crypto.randomUUID(), code, version).changes
         )
           return send(409, "Parallel geändert. Bitte aktuellen Wert prüfen.");
+        for (const [key, lease] of reservations)
+          if (lease.code === code) reservations.delete(key);
       } else return send(400, "Ungültige Eingabe");
       send(200, true);
       for (const c of clients) c.write("data: update\n\n");

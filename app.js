@@ -106,7 +106,40 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) focusScan();
 });
+let retryGuide;
+async function reservation(action, body) {
+  const response = await fetch("/" + action, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    keepalive: action === "release",
+  });
+  if (!response.ok) throw Error();
+  return response.json();
+}
+function release(token) {
+  if (token) reservation("release", { token }).catch(() => {});
+}
+function renew() {
+  const token = current?.token;
+  if (!token || busy) return;
+  reservation("renew", { token })
+    .then((active) => {
+      if (!active && token === current?.token && !busy) {
+        if (current.guided) guide();
+        else refresh().catch(offline);
+      }
+    })
+    .catch(offline);
+}
+setInterval(renew, 20000);
+window.addEventListener("pagehide", () => release(current?.token));
+window.addEventListener("pageshow", (e) => {
+  if (e.persisted && current) closeMenu();
+});
 function stop() {
+  clearTimeout(retryGuide);
+  release(current?.token);
   session++;
   controls?.stop();
   controls = null;
@@ -149,12 +182,34 @@ $("scanner").onsubmit = (e) => {
   if (scan.value.trim()) lookup(scan.value);
 };
 function guide() {
-  const next = openItems()[0];
-  if (next) count(next, true);
-  else info("Alle Artikel gezählt");
+  return count();
 }
 $("guide").onclick = guide;
-function count(item, guided = false) {
+async function count(selected) {
+  const guided = !selected;
+  show(
+    guided ? "Geführte Zählung" : selected.name,
+    '<p id="loading">Artikel wird geladen …</p>',
+  );
+  const id = session;
+  let result;
+  try {
+    result = await reservation("reserve", { code: selected?.code });
+  } catch {
+    if (session === id)
+      info("Verbindung unterbrochen. Bitte erneut versuchen.");
+    return;
+  }
+  const { item, token, waiting } = result;
+  if (session !== id) return release(token);
+  if (waiting) {
+    $("loading").textContent =
+      "Alle offenen Artikel sind in Bearbeitung. Sobald einer frei wird, geht es automatisch weiter.";
+    retryGuide = setTimeout(guide, 2000);
+    return;
+  }
+  if (!item)
+    return info(guided ? "Alle Artikel gezählt" : "Artikel nicht gefunden");
   show(
     item.name,
     `<p id="details"></p><label for="qty">Stückzahl</label>
@@ -162,7 +217,7 @@ function count(item, guided = false) {
     <div id="pad">${["1", "2", "3", "4", "5", "6", "7", "8", "9", "C", "0", "⌫"].map((k) => "<button>" + k + "</button>").join("")}</div>
     <button class="primary" id="save">${guided ? "Speichern und weiter" : "Speichern"} <i data-lucide="corner-down-left"></i></button>`,
   );
-  current = { ...item, guided };
+  current = { ...item, guided, token };
   updateDetails();
   const q = $("qty");
   q.focus();
@@ -285,6 +340,7 @@ events.onmessage = async () => {
 refresh().catch(offline);
 document.onvisibilitychange = () => {
   if (!document.hidden) {
+    renew();
     refresh().catch(offline);
     focusScan();
   }

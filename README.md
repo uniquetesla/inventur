@@ -10,6 +10,7 @@ Die erste Datenbank enthält 12 Beispielartikel. Vor einem Listenwechsel als Exc
 - Scanner mit Enter als Abschluss konfigurieren oder die Kamera öffnen. Alternativ eine Tabellenzeile auswählen.
 - Die Zählung ersetzt den Wert. Bei erneutem Aufruf ist der Dialog rötlich und eine leere Bestätigung behält die Menge bei. Null zählt als erfasst.
 - Die geführte Zählung arbeitet offene Zeilen in Importreihenfolge ab. Escape beendet sie.
+- Jeder Tab reserviert den geöffneten, noch ungezählten Artikel. Die Führung überspringt reservierte Artikel und wartet bei Bedarf auf die nächste Freigabe. Direkte Scans bleiben möglich. Nach Abbruch oder Speichern wird die Reservierung freigegeben. Ohne Erneuerung läuft sie nach 90 Sekunden ab.
 - XLSX im ersten Blatt mit Überschriften Artikelnummer und Artikelname. Der Export ergänzt die Menge. Beim Import werden optional vorhandene Mengen übernommen. Für führende Nullen Artikelnummer als Text speichern. Menge leer lassen für eine neue Inventur. Ein bestätigter Import ersetzt alle Artikel. Die Vorlage ist im Importdialog verfügbar.
 
 ## Betrieb
