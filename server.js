@@ -44,7 +44,7 @@ const files = {
   "/": "index.html",
   "/app.js": "app.js",
   "/style.css": "style.css",
-  "/boxes.svg": "boxes.svg",
+  "/waves.svg": "waves.svg",
   "/icons.js": "node_modules/lucide/dist/umd/lucide.min.js",
   "/camera.js": "node_modules/@zxing/browser/umd/zxing-browser.min.js",
   "/excel.js": "node_modules/exceljs/dist/exceljs.min.js",

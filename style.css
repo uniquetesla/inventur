@@ -7,13 +7,16 @@
 }
 body {
   margin: 0;
-  background: #f7f8fc;
-  color: #1b2038;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 98% 0%, #b4f4f3 0%, transparent 42%),
+    linear-gradient(145deg, #d9effc, #f3fbff 60%, #e0f6fa) fixed;
+  color: #0a304c;
   font:
     14px Inter,
     sans-serif;
-  --purple: #6643e7;
-  --line: #e4e6f0;
+  --ocean: #006fae;
+  --line: #d6e9f1;
 }
 .wrap {
   width: min(1120px, 92%);
@@ -36,7 +39,7 @@ nav,
   justify-content: space-between;
 }
 header {
-  background: white;
+  background: #ffffffc9;
   border-bottom: 1px solid var(--line);
 }
 header .wrap {
@@ -52,7 +55,7 @@ svg {
   flex: none;
 }
 .brand svg {
-  background: var(--purple);
+  background: linear-gradient(120deg, #0062af, #00899d);
   color: white;
   width: 37px;
   height: 37px;
@@ -115,7 +118,7 @@ button {
   gap: 8px;
   font-weight: 600;
   font-size: 14px;
-  border: 1px solid #dfe1eb;
+  border: 1px solid #cde3ec;
   background: white;
   border-radius: 10px;
   padding: 0 16px;
@@ -123,7 +126,7 @@ button {
 }
 button:hover,
 tr:hover {
-  background: #f5f3ff;
+  background: #edfaff;
 }
 button:disabled {
   opacity: 0.5;
@@ -131,19 +134,19 @@ button:disabled {
 }
 .primary {
   color: white;
-  background: var(--purple);
+  background: linear-gradient(120deg, #0062af, #00899d);
   border-color: transparent;
 }
 .primary:hover {
-  background: #5131ca;
+  background: #005689;
 }
 section,
 dialog {
   border: 1px solid var(--line);
   background: white;
-  border-radius: 17px;
+  border-radius: 22px;
   margin-bottom: 20px;
-  box-shadow: 0 2px 4px #20285304;
+  box-shadow: 0 10px 32px #0756780b;
 }
 .workspace {
   display: grid;
@@ -157,18 +160,19 @@ dialog {
 }
 .hero p {
   margin: 8px 0 24px;
-  color: #e4e0ff;
+  color: #e1faff;
 }
 .hero {
   background:
-    url(/boxes.svg) right 3% center / 29% auto no-repeat,
-    linear-gradient(115deg, #251c56, #5036a9);
+    linear-gradient(95deg, #002f5aba, transparent 82%),
+    url(/waves.svg) center/100% 100% no-repeat,
+    #035687;
   color: white;
-  border-color: #dcd4ff;
+  border-color: #82daef;
   padding: 27px 30px;
 }
 .hero h2 svg {
-  color: #c9bcff;
+  color: #92fff3;
   width: 26px;
   height: 26px;
 }
@@ -178,7 +182,7 @@ form {
 }
 .field {
   background: white;
-  border: 1px solid #dce0ea;
+  border: 1px solid #d1e6ee;
   padding: 0 12px;
   color: #81869a;
   border-radius: 10px;
@@ -188,16 +192,16 @@ form .field {
   flex: 1;
   min-width: 0;
   padding: 0 10px 0 16px;
-  border-color: #967cfb;
+  border-color: #87f3f5;
 }
 .field:focus-within {
-  border-color: var(--purple);
-  box-shadow: 0 0 0 3px #7143ff1c;
+  border-color: var(--ocean);
+  box-shadow: 0 0 0 3px #00bfdb36;
 }
 input {
   outline: none;
   width: 100%;
-  color: #242640;
+  color: #103a53;
 }
 input::placeholder {
   color: #84899e;
@@ -210,7 +214,7 @@ form > .primary {
 form .field > svg {
   width: 24px;
   height: 24px;
-  color: #554d76;
+  color: #067da2;
 }
 .field button,
 #closeBtn,
@@ -221,13 +225,13 @@ form .field > svg {
   border-radius: 7px;
 }
 #guide {
-  color: var(--purple);
-  background: #f3f0ff;
-  border-color: #e0d9ff;
+  color: var(--ocean);
+  background: #e4f8fc;
+  border-color: #b9eaf4;
   gap: 12px;
 }
 #guide:hover {
-  background: #ebe5ff;
+  background: #cdf1fa;
 }
 .progress {
   padding: 22px;
@@ -241,7 +245,7 @@ form .field > svg {
 #remaining {
   display: block;
   margin-top: 6px;
-  color: #676e85;
+  color: #496d80;
 }
 #stats {
   display: grid;
@@ -249,14 +253,27 @@ form .field > svg {
   width: 76px;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: conic-gradient(var(--purple) var(--filled, 0%), #eeebff 0);
+  position: relative;
+  overflow: hidden;
+  border: 3px solid white;
+  box-shadow:
+    0 0 0 2px #83ddef,
+    inset 0 0 14px #007ab618;
+  background: #e9faff;
   flex: none;
 }
+#stats::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--filled, 0%);
+  background: linear-gradient(#54eddc, #39b9f4);
+  clip-path: polygon(0 0, 25% 7%, 50% 6%, 75% 0, 100% 0, 100% 100%, 0 100%);
+}
 #stats b {
+  position: relative;
   display: grid;
   place-items: center;
-  background: white;
-  border-radius: 50%;
   width: 80%;
   height: 80%;
   font-size: 18px;
@@ -279,32 +296,31 @@ form .field > svg {
   display: grid;
   grid-template-columns: 1fr 1fr;
   margin-bottom: 12px;
-  background: #f3f0ff;
+  background: #e4f8fc;
   border-radius: 8px;
-  color: #483582;
+  color: #0a5870;
   font-size: 13px;
 }
 .columns b {
   padding: 12px 8px;
 }
 .columns b + b {
-  border-left: 1px solid #d5ccff;
+  border-left: 1px solid #bde4ed;
 }
 #template {
   width: 100%;
-  color: var(--purple);
+  color: var(--ocean);
 }
 #file {
   margin-bottom: 6px;
   border-style: dashed;
-  background: #faf9ff;
+  background: #f5fcff;
 }
 @media (max-width: 1050px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr) 305px;
   }
   .workspace .hero {
-    background: linear-gradient(115deg, #251c56, #5036a9);
     padding: 22px;
   }
   .hero form {
@@ -358,11 +374,11 @@ nav span {
   padding: 2px 6px;
 }
 nav .active {
-  color: var(--purple);
+  color: var(--ocean);
   border-color: currentColor;
 }
 .active span {
-  background: #eee9ff;
+  background: #def5ff;
 }
 table {
   width: 100%;
@@ -371,24 +387,24 @@ table {
 }
 th,
 td {
-  border-top: 1px solid #ebecf3;
+  border-top: 1px solid #e2eff3;
   padding: 15px 10px;
 }
 th {
-  background: #fafbfe;
+  background: #f4fafc;
   font-size: 12px;
   color: #656c82;
   font-weight: 600;
 }
 td {
-  color: #575e75;
+  color: #45657a;
   overflow-wrap: anywhere;
   max-width: 290px;
 }
 td:first-child,
 td:nth-child(4) {
   font-weight: 600;
-  color: #232741;
+  color: #0d3453;
 }
 td:first-child,
 th:first-child {
@@ -403,8 +419,8 @@ td svg {
 }
 td:first-child svg {
   margin-right: 12px;
-  color: #795be0;
-  background: #f2efff;
+  color: #047697;
+  background: #e1f6fc;
   padding: 7px;
   width: 34px;
   height: 34px;
@@ -430,7 +446,7 @@ dialog {
   overflow-wrap: anywhere;
 }
 dialog::backdrop {
-  background: #16143166;
+  background: #00284470;
   backdrop-filter: blur(3px);
 }
 dialog.repeat {
@@ -442,14 +458,14 @@ dialog p {
 }
 dialog input {
   background: white;
-  border: 1px solid #cbcde0;
+  border: 1px solid #a7d9e8;
   border-radius: 9px;
   padding: 12px;
 }
 #qty {
   font-size: 26px;
   text-align: center;
-  border-color: #906aff;
+  border-color: #08a6ca;
 }
 #pad {
   display: grid;
@@ -474,11 +490,6 @@ video {
   display: none;
 }
 @media (max-width: 850px) {
-  .hero {
-    background-size:
-      30% auto,
-      cover;
-  }
   td:first-child svg {
     display: none;
   }
@@ -584,5 +595,89 @@ video {
     font-size: 11px;
     padding: 5px 8px;
     margin-right: 6px;
+  }
+}
+
+.hero h2 {
+  font-size: 24px;
+}
+.hero p {
+  font-size: 15px;
+}
+#camera {
+  background: #b1fff6;
+  color: #033d5b;
+}
+#camera:hover {
+  background: #79f4ec;
+}
+.progress {
+  background: linear-gradient(145deg, #fff, #f3fdff);
+}
+.tools h2 svg {
+  color: var(--ocean);
+  width: 23px;
+  height: 23px;
+}
+button {
+  transition:
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+button:focus-visible,
+tr:focus-visible {
+  outline: 3px solid #00c6cb;
+  outline-offset: -3px;
+}
+dialog:not(.repeat) {
+  background: linear-gradient(#e1f8ff, white 150px);
+}
+#pad button {
+  box-shadow: 0 2px 3px #085ea914;
+}
+#choose {
+  width: 100%;
+  color: var(--ocean);
+}
+.viewfinder {
+  position: relative;
+  background: #002f49;
+  border-radius: 16px;
+  overflow: hidden;
+  margin-top: 18px;
+}
+.viewfinder video {
+  display: block;
+  margin: 0;
+  max-height: 46vh;
+  min-height: 170px;
+  object-fit: contain;
+}
+.viewfinder::after {
+  content: "";
+  position: absolute;
+  inset: 12% 9%;
+  border: 2px solid #76fff4;
+  border-radius: 16px;
+  box-shadow: 0 0 0 100vh #001d3744;
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  .hero h2 {
+    font-size: 20px;
+  }
+  .hero p {
+    font-size: 14px;
+  }
+  .hero {
+    background-size:
+      cover,
+      auto 100%;
+    background-position:
+      center,
+      65% center;
+  }
+  #camera {
+    min-width: 52px;
   }
 }

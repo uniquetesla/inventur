@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sea" x2="1" y2=".3">
+   <stop stop-color="#053767"/><stop offset=".48" stop-color="#085f99"/><stop offset=".84" stop-color="#08aece"/><stop offset="1" stop-color="#58e8dc"/>
+  </linearGradient>
+  <linearGradient id="swell" x2=".15" y2="1">
+   <stop stop-color="#bffef7"/><stop offset=".33" stop-color="#22ddec"/><stop offset="1" stop-color="#076ab6"/>
+  </linearGradient>
+  <linearGradient id="deep" x2=".15" y2="1">
+   <stop stop-color="#009bbe"/><stop offset="1" stop-color="#032d78"/>
+  </linearGradient>
+  <radialGradient id="bubble" cx=".35" cy=".25" r=".8">
+   <stop stop-color="#fff" stop-opacity=".85"/><stop offset=".22" stop-color="#eaffff" stop-opacity=".1"/><stop offset=".67" stop-color="#006996" stop-opacity=".16"/><stop offset="1" stop-color="#baffff" stop-opacity=".65"/>
+  </radialGradient>
+  <g id="orb" stroke="white"><circle r="14" fill="url(#bubble)" stroke-opacity=".4"/><path d="M-9-5Q-7-10-2-11" fill="none" stroke-width="2" stroke-linecap="round"/></g>
+ </defs>
+ <path fill="url(#sea)" d="M0 0H900V250H0z"/>
+ <g stroke="#c8ffff" stroke-width="1" stroke-opacity=".55">
+  <path fill="url(#swell)" opacity=".42" d="M-5 188 Q238 281 485 124 T910 85V260H-5Z"/>
+  <path fill="url(#swell)" opacity=".7" d="M-5 216C260 138 464 363 700 107Q810-10 910 36V260H-5Z"/>
+  <path fill="url(#deep)" opacity=".6" d="M-5 210C300 120 530 406 718 115Q804-18 910 49V260H-5Z"/>
+  <path fill="url(#swell)" opacity=".9" d="M-5 163C310 361 490 40 732 137Q836 175 910 75V260H-5Z"/>
+  <path fill="url(#deep)" opacity=".77" d="M-5 172C313 353 498 57 732 150Q838 193 910 83V260H-5Z"/>
+  <path fill="url(#swell)" opacity=".8" d="M-5 240C326 96 473 421 762 170Q825 112 910 141V260H-5Z"/>
+  <path fill="url(#deep)" opacity=".66" d="M-5 247C326 125 485 430 778 173Q835 123 910 153V260H-5Z"/>
+ </g>
+ <g opacity=".86">
+  <use href="#orb" transform="translate(806 98) scale(1.7)"/>
+  <use href="#orb" transform="translate(843 62) scale(.67)"/>
+  <use href="#orb" transform="translate(773 55) scale(.35)"/>
+  <use href="#orb" transform="translate(695 86) scale(.76)"/>
+  <use href="#orb" transform="translate(664 108) scale(.27)"/>
+  <use href="#orb" transform="translate(844 205) scale(1.23)"/>
+  <use href="#orb" transform="translate(814 224) scale(.42)"/>
+  <use href="#orb" transform="translate(726 189) scale(.6)"/>
+ </g>
+</svg>

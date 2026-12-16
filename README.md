@@ -8,6 +8,7 @@ Die erste Datenbank enthält 12 Beispielartikel. Vor einem Listenwechsel als Exc
 ## Zählen
 
 - Scanner mit Enter als Abschluss konfigurieren oder die Kamera öffnen. Alternativ eine Tabellenzeile auswählen.
+- Kamera und Bildauswahl erkennen Barcodes und QR-Codes automatisch. Der Code muss die Artikelnummer einschließlich führender Nullen enthalten. Bilder werden lokal im Browser verarbeitet. QR-Links werden nicht geöffnet.
 - Die Zählung ersetzt den Wert. Bei erneutem Aufruf ist der Dialog rötlich und eine leere Bestätigung behält die Menge bei. Null zählt als erfasst.
 - Die geführte Zählung arbeitet offene Zeilen in Importreihenfolge ab. Escape beendet sie.
 - Jeder Tab reserviert den geöffneten, noch ungezählten Artikel. Die Führung überspringt reservierte Artikel und wartet bei Bedarf auf die nächste Freigabe. Direkte Scans bleiben möglich. Nach Abbruch oder Speichern wird die Reservierung freigegeben. Ohne Erneuerung läuft sie nach 90 Sekunden ab.
