@@ -175,7 +175,7 @@ function lookup(value) {
   const found = items.find((i) => i.code === value.trim());
   scan.value = "";
   if (found) count(found);
-  else info("Barcode nicht gefunden");
+  else info("Keine passende Artikelnummer gefunden");
 }
 $("scanner").onsubmit = (e) => {
   e.preventDefault();
@@ -346,13 +346,45 @@ document.onvisibilitychange = () => {
   }
 };
 $("camera").onclick = async () => {
-  show("Barcode scannen", '<video id="video" muted playsinline></video>');
+  show(
+    "Barcode oder QR-Code",
+    `
+    <div class="viewfinder"><video id="video" muted playsinline></video></div>
+    <p>Richte die Kamera auf den Code mit der Artikelnummer.</p>
+    <button id="choose"><i data-lucide="image"></i>Bild auswählen</button>
+    <input id="photo" type="file" accept="image/*" hidden>`,
+  );
   const id = session;
+  const photo = $("photo");
+  $("choose").onclick = () => photo.click();
+  photo.onchange = async () => {
+    const file = photo.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    try {
+      const reader = new ZXingBrowser.BrowserMultiFormatReader();
+      const result = await reader.decodeFromImageUrl(url);
+      if (session === id) lookup(result.getText());
+    } catch {
+      if (session === id)
+        $("error").textContent =
+          "Kein lesbarer Code im Bild. Bitte ein anderes Bild wählen.";
+    } finally {
+      URL.revokeObjectURL(url);
+      photo.value = "";
+    }
+  };
   try {
     if (!navigator.mediaDevices) throw Error();
     const reader = new ZXingBrowser.BrowserMultiFormatReader();
     const stream = await reader.decodeFromConstraints(
-      { video: { facingMode: { ideal: "environment" } } },
+      {
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+      },
       $("video"),
       (result, err, c) => {
         if (id !== session) return c.stop();
@@ -365,9 +397,11 @@ $("camera").onclick = async () => {
     if (id === session) controls = stream;
     else stream.stop();
   } catch {
-    if (id === session)
+    if (id === session) {
+      $("video").parentElement.hidden = true;
       $("error").textContent =
         "Kamera nicht verfügbar. Bitte HTTPS und Kamerafreigabe prüfen.";
+    }
   }
 };
 async function download(template = false) {

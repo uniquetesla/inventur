@@ -101,27 +101,54 @@ with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
   c.validate()
   c.encode()
   bars=c.decompose()
-  a.evaluate("""bars=>{
-  navigator.mediaDevices.getUserMedia=async()=>{
-  const canvas=document.createElement('canvas')
-  canvas.width=640;canvas.height=480
-  let ctx=canvas.getContext('2d')
-  setInterval(()=>{
-  ctx.fillStyle='white';ctx.fillRect(0,0,640,480)
-  let x=100
-  ctx.fillStyle='black'
-  for(let letter of bars){
-  const w=5*(letter.toLowerCase().charCodeAt(0)-96)
-  if(letter===letter.toUpperCase())ctx.fillRect(x,140,w,200)
-  x+=w
-  }
-  },80)
-  return canvas.captureStream(10)
-  }
-  }""",bars)
-  a.click('#camera')
-  a.wait_for_selector('#modal.repeat')
-  print('Code128',a.inner_text('#details'))
+  from reportlab.graphics.barcode.qr import QrCodeWidget
+  qr=QrCodeWidget('002')
+  qr.qr.make()
+  for p in (a,m):
+   if p==m:p.click('#ok')
+   for code,pattern in [('001',bars),('002',qr.qr.modules)]:
+    p.evaluate("""pattern=>{
+      const canvas=document.createElement('canvas')
+      canvas.width=640;canvas.height=480
+      const ctx=canvas.getContext('2d')
+      ctx.fillStyle='white';ctx.fillRect(0,0,640,480)
+      ctx.fillStyle='black'
+      if(Array.isArray(pattern)){
+        pattern.forEach((row,y)=>row.forEach((dark,x)=>{
+          if(dark)ctx.fillRect(194+x*12,114+y*12,12,12)
+        }))
+      } else {
+        let x=100
+        for(const letter of pattern){
+          const w=5*(letter.toLowerCase().charCodeAt(0)-96)
+          if(letter===letter.toUpperCase())ctx.fillRect(x,140,w,200)
+          x+=w
+        }
+      }
+      window.sample=canvas.toDataURL()
+      navigator.mediaDevices.getUserMedia=async()=>{
+        const stream=canvas.captureStream(10)
+        const timer=setInterval(()=>{
+          if(!stream.active)clearInterval(timer)
+          ctx.fillRect(0,0,1,1)
+        },80)
+        return stream
+      }
+    }""",pattern)
+    p.click('#camera')
+    p.wait_for_selector('#modal.repeat')
+    assert code in p.inner_text('#details')
+    p.click('#closeBtn')
+    p.evaluate("() => { navigator.mediaDevices.getUserMedia=async()=>{throw Error()} }")
+    p.click('#camera')
+    p.wait_for_selector('#error:visible')
+    import base64
+    image=base64.b64decode(p.evaluate("window.sample.split(',')[1]"))
+    p.set_input_files('#photo',dict(name='sample.png',mimeType='image/png',buffer=image))
+    p.wait_for_selector('#modal.repeat')
+    assert code in p.inner_text('#details')
+    p.click('#closeBtn')
+    print(p.viewport_size,code,'camera and photo passed')
  finally:
   server.terminate()
   server.wait()

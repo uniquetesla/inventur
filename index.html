@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/style.css" />
   <header>
     <div class="wrap flex">
-      <b class="brand"><i data-lucide="layers"></i>Lagerblick</b
+      <b class="brand"><i data-lucide="waves"></i>Lagerblick</b
       ><span id="live">Verbinden …</span>
     </div>
   </header>
@@ -24,20 +24,27 @@
     </div>
     <div class="workspace">
       <section class="hero">
-        <h2><i data-lucide="scan-barcode"></i>Artikel scannen</h2>
-        <p>Barcode scannen oder Artikelnummer eingeben.</p>
+        <h2><i data-lucide="scan-line"></i>Artikel scannen</h2>
+        <p>Barcode oder QR-Code scannen</p>
         <form id="scanner">
           <label class="field"
-            ><i data-lucide="barcode"></i
+            ><i data-lucide="qr-code"></i
             ><input
               id="scan"
               autofocus
               autocomplete="off"
               placeholder="Artikelnummer"
-              aria-label="Barcode" /><button aria-label="Eingabe bestätigen">
+              aria-label="Artikelnummer oder Code" /><button
+              aria-label="Eingabe bestätigen"
+            >
               <i data-lucide="corner-down-left"></i></button
           ></label>
-          <button type="button" class="primary" id="camera">
+          <button
+            type="button"
+            class="primary"
+            id="camera"
+            aria-label="Kamera für Barcodes und QR-Codes öffnen"
+          >
             <i data-lucide="camera"></i><span>Kamera</span>
           </button>
         </form>
@@ -59,7 +66,7 @@
     </div>
     <section class="list">
       <div class="flex tools">
-        <h2>Artikelliste</h2>
+        <h2><i data-lucide="boxes"></i>Artikelliste</h2>
         <label class="field"
           ><i data-lucide="search"></i
           ><input
