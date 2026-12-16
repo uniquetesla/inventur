@@ -69,7 +69,7 @@ const revision = () =>
 const valid = (q) => q === null || (Number.isSafeInteger(q) && q >= 0);
 require("node:http")
   .createServer(async (req, res) => {
-    const path = req.url;
+    const path = req.url.split("?", 1)[0];
     const send = (status, body) => {
       res.writeHead(status, {
         "Content-Type": "application/json",
@@ -86,8 +86,24 @@ require("node:http")
           svg: "image/svg+xml",
           woff2: "font/woff2",
         }[files[path].split(".").pop()];
-        const data = readFileSync(files[path]);
-        res.writeHead(200, { "Content-Type": type });
+        let data = readFileSync(files[path]);
+        if (path === "/") {
+          // A changed stylesheet or client gets its own URL on the next visit.
+          data = data
+            .toString()
+            .replace(/"(\/(?:app\.js|style\.css))"/g, (_, asset) => {
+              const hash = require("node:crypto")
+                .createHash("sha256")
+                .update(readFileSync(files[asset]))
+                .digest("hex")
+                .slice(0, 12);
+              return `"${asset}?v=${hash}"`;
+            });
+        }
+        res.writeHead(200, {
+          "Content-Type": type,
+          "Cache-Control": path === "/" ? "no-store" : "no-cache",
+        });
         return res.end(data);
       }
       if (path === "/events") {
