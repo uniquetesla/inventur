@@ -7,7 +7,7 @@ Die erste Datenbank enthält 12 Beispielartikel. Vor einem Listenwechsel als Exc
 
 ## Zählen
 
-- Scanner mit Enter als Abschluss konfigurieren oder die Kamera öffnen. Alternativ eine Tabellenzeile auswählen.
+- Scanner mit Enter oder Tab als Abschluss konfigurieren. Im aktiven Browser-Tab kann direkt gescannt werden, auch wenn ein Button oder eine Tabellenzeile fokussiert ist. In der Suche werden bekannte Artikelnummern ab drei Zeichen mit höchstens 80 ms Abstand je Taste inklusive Abschluss erkannt. Der bisherige Suchtext bleibt erhalten. Bei geöffnetem Dialog bleibt die Tastatur für den Dialog reserviert.
 - Kamera und Bildauswahl erkennen Barcodes und QR-Codes automatisch. Der Code muss die Artikelnummer einschließlich führender Nullen enthalten. Bilder werden lokal im Browser verarbeitet. QR-Links werden nicht geöffnet.
 - Die Zählung ersetzt den Wert. Bei erneutem Aufruf ist der Dialog rötlich und eine leere Bestätigung behält die Menge bei. Null zählt als erfasst.
 - Die geführte Zählung arbeitet offene Zeilen in Importreihenfolge ab. Escape beendet sie.
