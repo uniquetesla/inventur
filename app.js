@@ -98,14 +98,52 @@ window.onfocus = focusScan;
 document.addEventListener("click", (e) => {
   if (!e.target.closest("label,dialog")) focusScan();
 });
+// Keyboard scanners send a burst of characters followed by Enter or Tab.
+// Preserve the current search when the burst matches an article number.
+const scannerGap = 80;
+let burst = null;
+document.addEventListener("focusin", () => { burst = null; });
+window.addEventListener("blur", () => { burst = null; });
 document.addEventListener("keydown", (e) => {
-  if (modal.open) return;
+  if (modal.open || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.repeat) {
+    burst = null;
+    return;
+  }
+  if (e.key === "Shift") return;
+  if (burst && e.timeStamp - burst.last > scannerGap) burst = null;
+  if (e.target === searchBox && e.key.length === 1) {
+    burst ??= { code: "", original: searchBox.value, page };
+    burst.code += e.key;
+    burst.last = e.timeStamp;
+    return;
+  }
+  const candidate = burst;
+  burst = null;
+  if (e.key === "Enter" || (e.key === "Tab" && !e.shiftKey)) {
+    if (e.target === searchBox && candidate?.code.length >= 3 &&
+        items.some(item => item.code === candidate.code)) {
+      e.preventDefault();
+      searchBox.value = candidate.original;
+      page = candidate.page;
+      render();
+      lookup(candidate.code);
+    } else if (e.target === scan && scan.value.trim()) {
+      e.preventDefault();
+      lookup(scan.value);
+    }
+    return;
+  }
   if (e.key === "Escape") {
     searchBox.blur();
     focusScan();
   }
-  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) focusScan();
-});
+  if (e.key.length === 1 && e.target !== scan && e.key !== " ") {
+    // Capture the first character even if the focused control is a button.
+    e.preventDefault();
+    focusScan();
+    scan.value = e.key;
+  }
+}, true);
 let retryGuide;
 async function reservation(action, body) {
   const response = await fetch("/" + action, {
